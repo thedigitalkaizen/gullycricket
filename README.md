@@ -8,4 +8,8 @@ Bat: tap the ground where you want the ball to go, and tap as the ball arrives t
 
 Bowl: tap the pitch where the ball should bounce, pick Slow, Medium or Fast, and press Bowl. The computer bats, aims for the gaps and learns a ball you keep repeating; the fielders move to where it scores. Too wide or over its head is a wide. Keyboard: arrows move the mark, P changes pace, Space bowls.
 
+Modes: Bat, Bowl and Practice nets (no score; it tells you how early or late each swing was). Difficulty: Easy, Normal, Hard. Easy and Normal show a timing ring and a bounce mark.
+
+QA notes and next ideas: [QA.md](QA.md)
+
 The scenery is fake 3D made with sprite stacking: every house, palm and player is a pile of flat slices drawn in code.
