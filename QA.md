@@ -23,7 +23,7 @@ Tested at phone size (375 × 812) and on desktop, with simulated players.
 ## Worth doing next, most useful first
 
 1. **Test on a real Android phone.** Touch delay varies by phone. If swings still feel late, add a "timing offset" setting.
-2. **Bowler and batter animation.** The bowler has no arm action, and the batter has no stance or follow-through frames. This would make the biggest visual difference.
+2. ~~Bowler and batter animation~~ Done 15 Dec: run-up, gather, release, follow-through; stance, backlift, swing, running between the bricks, cheering; fielders crouch, run, catch and cheer.
 3. **Slow-motion replay** of wickets, sixes and the window breaking.
 4. **Running between the bricks.** Show the batter actually running the runs that are scored.
 5. **Sound of the place.** Kids shouting "catch it!", a scooter horn in the lane, crows on the terrace, frogs in the paddy.

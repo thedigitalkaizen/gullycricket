@@ -92,12 +92,33 @@ const P=(g,x,y,c)=>{g.fillStyle=c;g.fillRect(x,y,1,1)};
 const RECT=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 const DISC=(g,cx,cy,r,c)=>{g.fillStyle=c;for(let y=-Math.ceil(r);y<=r;y++)for(let x=-Math.ceil(r);x<=r;x++)if(x*x+y*y<=r*r+.3)g.fillRect(Math.round(cx+x),Math.round(cy+y),1,1)};
 
-function person(shirt,lower,skin,hair){return stack(9,9,14,(g,z)=>{const dk='#4a2f20';
-  if(z<5){P(g,3,4,z<1?'#2a1d16':skin);P(g,5,4,z<1?'#2a1d16':skin)}
-  else if(z<7)RECT(g,2,3,5,3,lower);
-  else if(z<11){RECT(g,2,3,5,3,shirt);if(z<10){P(g,1,4,z>7?shirt:skin);P(g,7,4,z>7?shirt:skin)}if(z===7){P(g,1,4,skin);P(g,7,4,skin)}}
-  else if(z<13){RECT(g,3,3,3,3,skin);if(z===12)RECT(g,3,3,3,1,hair)}
-  else RECT(g,3,3,3,3,hair)})}
+/* posable kid: every pose is its own slice stack with the same size and pivot, front of the body facing +y */
+function kid(shirt,lower,skin,hair,po){const n=16,c=6;return stack(13,13,n,(g,z)=>{
+  const cr=po.cr||0,hip=5-cr,sh=10-cr,hd=11-cr,lean=po.lean||0,s=po.s||0,wd=po.wide||0;
+  const ly=zz=>lean*Math.max(0,zz-hip)/(n-hip),oy=Math.round(ly(z));
+  for(const[i,lx]of[[0,4.5],[1,7.5]]){const fy=c+(i?-s:s),fx=lx+wd*(i?1:-1);if(z<hip){const t=z/hip,col=z===0?'#2a1d16':z>=hip-1?lower:skin,X=Math.round(lerp(fx,lx,t)-.5),Y=Math.round(lerp(fy,c,t));P(g,X,Y,col);P(g,X+1,Y,col)}}
+  if(z>=hip&&z<hip+2)RECT(g,4,5+oy,5,3,lower);
+  else if(z>=hip+2&&z<=sh)RECT(g,4,5+oy,5,3,shirt);
+  else if(z>=hd&&z<hd+2){const h=po.headDown?1:0;RECT(g,5,5+oy+h,3,3,skin);if(z===hd+1)RECT(g,5,5+oy+h,3,1,hair)}
+  else if(z===hd+2)RECT(g,5,5+oy+(po.headDown?1:0),3,3,hair);
+  for(const[side,arm]of[[-1,po.L||[0,0,-4]],[1,po.R||[0,0,-4]]]){const sx=c+side*2.4,sy=c+ly(sh),sz=sh;
+    for(let k=0;k<=12;k++){const t=k/12,zz=sz+arm[2]*t;if(Math.round(zz)!==z)continue;P(g,Math.round(sx+arm[0]*t),Math.round(sy+arm[1]*t),t<.3?shirt:skin)}}})}
+const POSES={
+ idle:{L:[-.4,0,-4],R:[.4,0,-4]},
+ ready:{cr:1,lean:1.2,wide:.5,L:[1,2,-3.5],R:[-1,2,-3.5]},
+ run0:{s:3,lean:.8,L:[0,-2,-3],R:[0,2,-3]},run1:{s:0,lean:.8,L:[-.4,0,-4],R:[.4,0,-4]},
+ run2:{s:-3,lean:.8,L:[0,2,-3],R:[0,-2,-3]},run3:{s:0,lean:.8,L:[-.4,0,-4],R:[.4,0,-4]},
+ cheer:{L:[-1.4,0,4.5],R:[1.4,0,4.5]},
+ catch:{lean:.5,L:[.8,1.8,3],R:[-.8,1.8,3]},
+ sad:{headDown:1,lean:.9,L:[0,.8,-4],R:[0,.8,-4]},
+ gather:{s:2.4,L:[0,2.6,3],R:[0,-2.6,-1.5]},
+ release:{s:-1,lean:.7,L:[-.6,-1.6,-3],R:[0,1.2,4.6]},
+ follow:{s:-3,lean:2,L:[-.8,-1.6,-2.5],R:[-3,2.6,-2]},
+ stance:{cr:1,wide:.6,L:[1.9,1.6,-3.5],R:[-1.9,1.6,-3.5]},
+ backlift:{cr:1,wide:.6,L:[2.8,-1.2,0],R:[-.4,-1.6,0]},
+ impact:{wide:.6,lean:.7,L:[2.2,2.4,-3],R:[-1.2,2.4,-3]},
+ through:{wide:.4,L:[1.6,1,3.2],R:[-2.6,.6,3.2]}};
+function kidFrames(sh,lo,sk,ha){const F={};for(const k in POSES)F[k]=kid(sh,lo,sk,ha,POSES[k]);return F}
 const SKIN=['#7a4a2e','#6a3f27','#8a5634','#5e3823'];
 function bat(){return stack(13,13,2,(g,z)=>{RECT(g,6,0,2,5,'#d8bd84');RECT(g,6,5,1,2,'#3b2a22');if(z)RECT(g,6,0,1,5,'#c9a96c')})}
 function bricks(){return stack(7,7,6,(g,z)=>{RECT(g,1,2,5,3,z%2?'#a24a2f':'#8d3c25');if(z===5)RECT(g,1,2,5,3,'#b65a3b')})}
@@ -214,9 +235,9 @@ function buildWorld(S){seed=S.id.length*977+13;const w={S,props:[],walls:[]};
   }
   const cache={};for(const p of w.props){if(p.line)continue;const k=p.st+JSON.stringify(p.args||[])+(p.st==='coconut'||p.st==='shrub'||p.st==='hay'?Math.random():'');p.stk=cache[k]||(cache[k]=MAKE[p.st](...(p.args||[])))}
   w.stumps=MAKE[S.stumps]();w.brick=brick1();
-  w.batter=person('#ecebe4','#2d4a7a',SKIN[0],'#16110e');w.bat=bat();w.bowler=person('#2f6f9b','#e7e1d2',SKIN[1],'#120d0b');
+  w.batter=kidFrames('#ecebe4','#2d4a7a',SKIN[0],'#16110e');w.bat=bat();w.bowler=kidFrames('#2f6f9b','#e7e1d2',SKIN[1],'#120d0b');
   const shirts=['#d9a62f','#9b3b3b','#e9e4d6','#4e7d4a','#6b4b8a'],lows=['#3b3b44','#7a6a50','#2d4a7a','#e7e1d2'];
-  w.fl=S.fielders.map((f,i)=>({x:f[0],y:f[1],hx:f[0],hy:f[1],z:f[2]||0,sit:!!f[2],rot:Math.PI,st:person(shirts[i%5],lows[i%4],SKIN[(i+2)%4],'#120d0b'),bob:R()*6}));
+  w.fl=S.fielders.map((f,i)=>({x:f[0],y:f[1],hx:f[0],hy:f[1],z:f[2]||0,sit:!!f[2],rot:Math.atan2(f[0],-f[1]),st:kidFrames(shirts[i%5],lows[i%4],SKIN[(i+2)%4],'#120d0b'),bob:R()*6,step:0,moving:0,catchT:0}));
   return w}
 const MAKE={house,coconut,shrub,tank,dish,pole,cloth,hay,bricks,chair,sticks};
 
@@ -289,7 +310,7 @@ function startStreet(i){G.si=i;W=buildWorld(STREETS[i]);Object.assign(G,{mode:'p
   cam.x=cam.tx=0;cam.y=cam.ty=camBase();cam.yaw=cam.tyaw=.16;hud();
   G.netsHits=0;G.netsBalls=0;G.netsOut=0;banner(W.S.name,G.nets?'Practice nets: no score, no wickets':G.bowl?`Defend ${tgt()} off ${W.S.balls} balls`:`${W.S.target} to win off ${W.S.balls} balls`,2200);nextBall(1.6)}
 function nextBall(delay){const S=W.S;G.phase='ready';G.pt=-(delay||.9);G.swingT=-1;G.swingDone=false;G.hit=false;G.res=null;G.b=null;G.stumpsDown=0;G.ai=null;
-  for(const f of W.fl){f.x=f.hx;f.y=f.hy}G.bw={x:-.35,y:Math.max(S.bowlY-5,S.zone.y0)};
+  for(const f of W.fl){f.x=f.hx;f.y=f.hy;f.rot=Math.atan2(f.x,-f.y);f.catchT=0;f.moving=0}G.bw={x:-.35,y:Math.max(S.bowlY-5,S.zone.y0)};G.bat={x:.35,y:.05,rot:Math.PI,run:0,running:false};
   if(G.bowl){paceUI();tip(G.firstB?'Tap the pitch where the ball should bounce, pick a pace, then Bowl. Mix it up: the batter learns.':'')}
   else if(!(G.nets&&G.netsBalls))tip(G.first||G.nets?'Tap the ground to aim. Swing by tapping when the yellow ring closes onto the white one and both turn green.':'')}
 function bowlNow(){if(!G.bowl||G.phase!=='ready'||G.mode!=='play')return;G.phase='runup';G.pt=0;G.firstB=false;tip('');paceUI()}
@@ -404,6 +425,9 @@ function update(dt){const S=W.S,b=G.b;G.pt+=dt;
   if(G.phase==='ready'&&G.pt>0&&!G.bowl){G.phase='runup';G.pt=0}
   if(G.phase==='runup'){G.bw.y=lerp(Math.max(S.bowlY-5,S.zone.y0),S.bowlY-.3,Math.min(1,G.pt/1.05));if(G.pt>=1.05)release()}
   if(G.swingT>=0)G.swingT+=dt;
+  if(G.phase==='bowl'&&G.pt<.55)G.bw.y+=dt*3.2*(1-G.pt/.55);
+  {const bt=G.bat;if(bt){if(G.phase==='play'&&b&&b.hit&&G.pt>.3){bt.running=true;bt.run+=dt*5.2;const d=bt.run%10.4;bt.y=d<5.2?.05-d:.05-(10.4-d);bt.rot=d<5.2?Math.PI:0}
+    else if(G.phase==='dead'&&bt.running){bt.y=lerp(bt.y,.05,1-Math.pow(.05,dt));bt.rot=Math.PI;if(Math.abs(bt.y-.05)<.15)bt.running=false}}}
   if(G.bowl&&G.ai&&!G.ai.leave&&!G.swingDone&&G.phase==='bowl'&&G.b&&G.b.t>=G.ai.at){G.aim=G.ai.aim;G.loft=G.ai.loft;swing()}
   if(b){for(let k=0;k<4;k++){if(G.res&&G.phase!=='dead')break;const py=b.y;stepBall(b,dt/4);
       if(!b.hit&&G.phase==='bowl'){if(py<-.4&&b.y>=-.4){if(G.swingT>=0&&Math.abs(G.swingT-.11)<D().win&&Math.abs(b.x-.05)<D().reach&&b.z<1.8){contact(b);break}if(G.nets&&!G.bowl)tip(G.swingT>=0?'Missed: '+ms(G.swingT-.11)+'. Watch the rings.':'Too late, or no swing. Tap a touch earlier, as the rings meet.')}
@@ -415,7 +439,7 @@ function update(dt){const S=W.S,b=G.b;G.pt+=dt;
       if(d<.7&&b.z<.5&&(b.bo>1||b.z<.35)){resolve(runsFor(b,'Fielded.'));break}}
     const sp=Math.hypot(b.vx,b.vy);if(!G.res&&b.z===0&&sp<.35)resolve(runsFor(b,''));if(!G.res&&G.pt>9)resolve(runsFor(b,''))}
   if(G.phase==='play'||G.phase==='dead'){const chase=W.fl.filter(f=>!f.sit).map(f=>({f,d:b?Math.hypot(f.x-b.x,f.y-b.y):0})).sort((a,c)=>a.d-c.d).slice(0,2);
-    for(const{f}of chase)if(b&&G.phase==='play'){const tx=b.x+b.vx*.35,ty=b.y+b.vy*.35,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy);if(d>.05){const s=Math.min(d,3.9*dt);f.x+=dx/d*s;f.y+=dy/d*s;f.rot=Math.atan2(-dx,dy)}
+    for(const{f}of chase)if(b&&G.phase==='play'){const tx=b.x+b.vx*.35,ty=b.y+b.vy*.35,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy);if(d>.05){const s=Math.min(d,3.9*dt);f.x+=dx/d*s;f.y+=dy/d*s;f.rot=Math.atan2(-dx,dy);f.step+=s;f.moving=.15}
       const Z=S.zone;f.x=clamp(f.x,Z.x0,Z.x1);f.y=clamp(f.y,Z.y0,Z.y1)}}
   if(G.phase==='dead'&&G.pt>1.9&&G.mode==='play')afterBall();
   /* camera */
@@ -423,7 +447,16 @@ function update(dt){const S=W.S,b=G.b;G.pt+=dt;
   const k=1-Math.pow(.02,dt);cam.x=lerp(cam.x,cam.tx,k);cam.y=lerp(cam.y,cam.ty,k);cam.yaw=lerp(cam.yaw,cam.tyaw,1-Math.pow(.15,dt));camSet();
   for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<1.2);
   for(const q of G.parts){q.t+=dt;q.vz-=9.8*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z=Math.max(0,q.z+q.vz*dt)}G.parts=G.parts.filter(q=>q.t<q.life);
-  for(const f of W.fl)if(f.jump>0)f.jump-=dt}
+  for(const f of W.fl){if(f.jump>0)f.jump-=dt;if(f.catchT>0)f.catchT-=dt*.8;if(f.moving>0)f.moving-=dt}}
+function bowlerFrame(){const p=G.phase;if(p==='runup'){if(G.pt/1.05>.8)return'gather';return'run'+(Math.floor(G.pt*11)%4)}
+  if(p==='bowl'){if(G.pt<.14)return'release';if(G.pt<.55)return'follow';return'idle'}
+  if(p==='dead'&&G.res){if(G.res.out)return'cheer';if(G.res.runs>=4)return'sad'}return'idle'}
+function batterFrame(){const bt=G.bat;if(G.swingT>=0&&G.swingT<.5){const t=G.swingT/.3;return t<.3?'backlift':t<.7?'impact':'through'}
+  if(bt&&bt.running&&G.phase==='play')return'run'+(Math.floor(bt.run*1.3)%4);
+  if(G.phase==='dead'&&G.res&&G.pt>.25){if(G.res.out)return'sad';if(G.res.runs>=4)return'cheer'}
+  if(G.phase==='bowl')return G.swingDone?'through':'backlift';return'stance'}
+function fielderFrame(f){if(f.catchT>0)return'catch';if(f.jump>0)return'cheer';if(f.sit)return'idle';if(f.moving>0)return'run'+(Math.floor(f.step*2.3)%4);
+  if(G.phase==='runup'||G.phase==='bowl')return'ready';if(G.phase==='dead'&&G.res&&!G.res.out&&G.res.runs>=4)return'sad';return'idle'}
 const DUST={lane:['#b8795a','#9a5a3d','#d29b78'],roof:['#c9c5bc','#a7a39a'],paddy:['#c2ab6c','#8a7a4a','#a9bcc6']};
 function puff(x,y,z,n,cols,sp){for(let i=0;i<n;i++){const a=R()*6.28,v=R()*sp;G.parts.push({x,y,z,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:R()*sp*1.2,t:0,life:.4+R()*.4,c:cols[i%cols.length]})}}
 function runsFor(b,m){const B=W.S.bands,d=b.maxD;const r=d<B[0]?0:d<B[1]?1:d<B[2]?2:3;return{runs:r,msg:m}}
@@ -449,13 +482,18 @@ function render(){const S=W.S;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle={lane:
   if(!G.stumpsDown){const pr=proj(0,.8);items.push({k:pr.k,d:()=>drawStack(W.stumps,0,.8,0),sh:()=>shadowStack(W.stumps,0,.8,0)})}
   else for(let i=0;i<3;i++){const x=(i-1)*.45,y=1.2+i*.2;items.push({k:proj(x,y).k,d:()=>drawStack(W.brick,x,y,i*1.1),sh:null})}
   /* batter */
-  {const bx=.35,by=.05,pr=proj(bx,by);items.push({k:pr.k,d:()=>{drawOut(W.batter,bx,by,Math.PI);
+  {const bt=G.bat||{x:.35,y:.05,rot:Math.PI,running:false},bx=bt.x,by=bt.y,pr=proj(bx,by),fr=W.batter[G.mode==='play'||G.mode==='test'?batterFrame():'stance'];
+   items.push({k:pr.k,d:()=>{drawOut(fr,bx,by,bt.rot);
+      if(bt.running&&G.phase==='play'){drawStack(W.bat,bx+.15,by,bt.rot+.6,0,5);return}
       let a=-.5;if(G.swingT>=0){const t=clamp(G.swingT/.3,0,1);a=lerp(-2.5,2.3,t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2)}else if(G.phase==='bowl'||G.phase==='runup')a=-1.9;
-      drawStack(W.bat,bx-.25,by-.05,Math.PI+a+G.aim*.15,0,7)},sh:()=>shadowStack(W.batter,bx,by,Math.PI)})}
+      const lift=G.swingT>=0&&G.swingT<.12?9:G.swingT>.2&&G.swingT<.5?9:G.phase==='bowl'?8:6;
+      drawStack(W.bat,bx-.25,by-.05,Math.PI+a+G.aim*.15,0,lift)},sh:()=>shadowStack(fr,bx,by,bt.rot)})}
+  /* the far mark the batter runs to */
+  {const pr=proj(.9,-5.25);items.push({k:pr.k,d:()=>drawStack(W.brick,.9,-5.25,.3),sh:null})}
   /* bowler */
-  if(G.bw){const bw=G.bw,pr=proj(bw.x,bw.y);const bob=G.phase==='runup'?Math.round(Math.abs(Math.sin(G.pt*14))*1.4):0;items.push({k:pr.k,d:()=>drawOut(W.bowler,bw.x,bw.y,0,bob),sh:()=>shadowStack(W.bowler,bw.x,bw.y,0)})}
+  if(G.bw){const bw=G.bw,pr=proj(bw.x,bw.y),fr=W.bowler[bowlerFrame()];items.push({k:pr.k,d:()=>drawOut(fr,bw.x,bw.y,0,0),sh:()=>shadowStack(fr,bw.x,bw.y,0)})}
   /* fielders */
-  for(const f of W.fl){const pr=proj(f.x,f.y),lift=(f.sit?Math.round(f.z*PPM)-4:0)+(f.jump>0?Math.round(Math.abs(Math.sin(f.jump*11))*4):0);items.push({k:pr.k+(f.sit?.5:0),d:()=>drawOut(f.st,f.x,f.y,f.rot,lift),sh:f.sit?null:()=>shadowStack(f.st,f.x,f.y,f.rot)})}
+  for(const f of W.fl){const pr=proj(f.x,f.y),lift=(f.sit?Math.round(f.z*PPM)-4:0)+(f.jump>0?Math.round(Math.abs(Math.sin(f.jump*11))*4):0),fr=f.st[fielderFrame(f)];items.push({k:pr.k+(f.sit?.5:0),d:()=>drawOut(fr,f.x,f.y,f.rot,lift),sh:f.sit?null:()=>shadowStack(fr,f.x,f.y,f.rot)})}
   /* ball */
   const b=G.b;if(b){const pr=proj(b.x,b.y);items.push({k:pr.k+.01,d:()=>{ctx.setTransform(1,0,0,1,0,0);const lz=b.z*PPM;
       if(Math.hypot(b.vx,b.vy)>5)for(let i=0;i<b.trail.length-1;i++){const t=b.trail[i],q=proj(t[0],t[1]);ctx.fillStyle=`rgba(255,250,225,${.15+i*.08})`;ctx.fillRect(Math.round(q.x)-1,Math.round(q.y-t[2]*PPM)-1,2,2)}
