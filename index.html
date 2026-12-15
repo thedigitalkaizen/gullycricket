@@ -22,6 +22,11 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:cri
 #tip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);font-size:13px;color:#e8dcc4;background:rgba(20,12,8,.7);padding:7px 12px;border-radius:9px;pointer-events:none;text-align:center;width:max-content;max-width:62vw}
 #loft{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,220,170,.5);background:rgba(20,12,8,.7);color:#f3ead8;font:800 15px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #loft small{font-weight:500;font-size:11px;color:#cdb998}
+#bowlCtl{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;align-items:flex-end}
+.rb{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,220,170,.5);background:rgba(20,12,8,.72);color:#f3ead8;font:800 13px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.rb small{font-weight:500;font-size:11px;color:#cdb998}
+.rb.big{width:92px;height:92px;background:#e08a2e;color:#1b1008;border-color:#ffd59a;font-size:17px}.rb.big:disabled{opacity:.45}
+.modes{display:flex;gap:8px;margin:0 0 14px}.modes button{flex:1;border:1px solid rgba(255,220,170,.25);background:rgba(255,240,220,.05);color:#f3ead8;border-radius:11px;padding:11px;font:700 16px system-ui;cursor:pointer}.modes button.on{background:#e08a2e;color:#1b1008;border-color:#ffd59a}
+body.bowling #tip{bottom:calc(env(safe-area-inset-bottom) + 112px)}
 #loft.on{background:#d9822b;border-color:#ffd59a;color:#1b1008}#loft.on small{color:#3a2210}
 #menuBtn{pointer-events:auto;border:1px solid rgba(255,220,170,.3);background:rgba(20,12,8,.72);color:#f3ead8;border-radius:10px;padding:8px 11px;font:600 13px system-ui}
 .ov{position:fixed;inset:0;background:rgba(18,11,7,.86);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px 30px;touch-action:pan-y}
@@ -50,12 +55,15 @@ h1{font-size:clamp(34px,10vw,56px);margin:0;line-height:1;letter-spacing:-1px;co
 <div id="banner"><b id="bTitle"></b><span id="bSub"></span></div>
 <div id="tip" class="hide"></div>
 <button id="loft" class="hide">LOFT<small>off</small></button>
+<div id="bowlCtl" class="hide"><button id="pace" class="rb">PACE<small>Medium</small></button><button id="bowlBtn" class="rb big">BOWL</button></div>
 
 <div id="menu" class="ov"><div class="box">
   <h1>One Tip One Hand</h1>
-  <p class="lede">Gully cricket. Every street has its own house rules, and the ball is a tennis ball wrapped in tape. Chase the target before the balls or your wickets run out.</p>
+  <p class="lede">Gully cricket. Every street has its own house rules, and the ball is a tennis ball wrapped in tape. Bat to chase a target, or bowl to stop the computer chasing yours.</p>
+  <div class="modes"><button data-mode="bat" class="on">Bat</button><button data-mode="bowl">Bowl</button></div>
   <div id="streets"></div>
-  <div class="how"><b>How to bat.</b> Tap the ground where you want the ball to go. Tap while the ball is coming and you swing at it, so the timing of that tap is your shot. Early pulls it to the left, late sends it to the right. The Loft button lifts the ball into the air, which is where the runs are and where the trouble is. On a keyboard: arrow keys aim, Space swings, L lofts.</div>
+  <div class="how hide" id="howBowl"><b>How to bowl.</b> Tap the pitch where you want the ball to bounce, choose Slow, Medium or Fast, then press Bowl. Fast balls stray more from your mark. The computer bats: a good length on the stumps is hard for it, full tosses and short balls are easy, and if you keep bowling the same ball it starts to read you. A change of pace can make it swing early or late. On a keyboard: arrows move the mark, P changes pace, Space bowls.</div>
+  <div class="how" id="howBat"><b>How to bat.</b> Tap the ground where you want the ball to go. Tap while the ball is coming and you swing at it, so the timing of that tap is your shot. Early pulls it to the left, late sends it to the right. The Loft button lifts the ball into the air, which is where the runs are and where the trouble is. On a keyboard: arrow keys aim, Space swings, L lofts.</div>
 </div></div>
 <div id="end" class="ov hide"><div class="box" id="endBox"></div></div>
 
@@ -129,7 +137,7 @@ const STREETS=[
   window:{x:3.6,y0:-16.2,y1:-13.8,z0:.95,z1:1.85},
   fielders:[[-1.6,-9],[1.9,-17],[-.4,-25],[-3.6,-6,1.8]],
   zone:{x0:-3.3,x1:3.3,y0:-29.6,y1:2.6}},
- {id:'roof',name:'The terrace',balls:12,wk:2,target:16,bowlY:-11,pace:[9,12.5],bounceY:[-5,-2.8],rest:.66,fric:2.6,bands:[4,7.5,10],
+ {id:'roof',name:'The terrace',balls:12,wk:2,target:16,bowlY:-11,pace:[9,12.5],bounceY:[-5,-2.8],rest:.66,fric:2.6,bands:[5,9,12],
   camY:-5,ground:'roof',sun:[-.8,.25,1.3],tint:'rgba(255,110,70,.10)',stumps:'chair',
   rules:'Anything off the terrace is out, on the bounce or not. Far parapet is four. Hit the water tank on the full for three. The chair is the stumps.',
   bounds:[{ax:'x',at:-4.5,dir:-1,lo:-13,hi:2.5,h:.9,over:OUT('Off the terrace. Out.')},
@@ -139,7 +147,7 @@ const STREETS=[
   tank:{x:2.3,y:-7.6,r:.7,h:1.35,full:3},
   fielders:[[-2.6,-5],[2.6,-10.5],[-1.2,-11.8]],
   zone:{x0:-4.2,x1:4.2,y0:-12.7,y1:2.2}},
- {id:'paddy',name:'After the harvest',balls:18,wk:3,target:30,bowlY:-16,pace:[12,16.5],bounceY:[-7.5,-3.5],rest:.5,fric:4.8,bands:[8,15,24],
+ {id:'paddy',name:'After the harvest',balls:18,wk:3,target:30,bowlY:-16,pace:[12,16.5],bounceY:[-7.5,-3.5],rest:.5,fric:6,bands:[8,15,24],
   camY:-9,ground:'paddy',sun:[.95,-.15,2.1],tint:'rgba(110,70,150,.13)',stumps:'sticks',
   rules:'The canal on the left is out. Past the far bund or the right edge: four on the bounce, six on the full. The bunds slow the ball and the puddles kill its bounce.',
   bounds:[{ax:'x',at:-12,dir:-1,lo:-40,hi:6,line:true,over:OUT('Into the canal. Out, and someone gets wet.')},
@@ -234,6 +242,7 @@ function shadowWall(wl){const p=proj(wl.x,wl.y);if(!onScreen(p,wl.len*PPM+40))re
 /* ================= game state ================= */
 const G={mode:'menu',si:0,runs:0,wk:0,ball:0,phase:'',pt:0,aim:0,loft:false,swingT:-1,swingDone:false,hit:false,res:null,b:null,fx:[],tip:'',out:false,stumpsDown:0,first:true};
 let save={};try{save=JSON.parse(localStorage.getItem('otoh.v1')||'{}')}catch(e){}
+G.bowl=save.mode==='bowl';G.firstB=true;G.seen=[];G.pace=1;
 const SAVE=()=>{try{localStorage.setItem('otoh.v1',JSON.stringify(save))}catch(e){}};
 
 /* ---------- sound (synthesised, no files) ---------- */
@@ -248,49 +257,104 @@ const SFX={bat:q=>{nz(.05,1400,1.2,.7);tn(240,.09,.35+.2*q,'triangle',130)},boun
   stumps:()=>{nz(.12,500,1,.6,'lowpass');tn(180,.12,.25,'triangle',90,.03);nz(.08,700,1,.4,'lowpass',.09)},bowl:()=>nz(.08,600,.7,.12,'lowpass')};
 
 /* ---------- HUD ---------- */
-function hud(){const S=W.S;$('score').textContent=G.runs+'/'+G.wk;const left=S.balls-G.ball,need=S.target-G.runs;
-  $('need').textContent=need>0?`Need ${need} off ${left} ball${left===1?'':'s'} · ${S.wk-G.wk} wicket${S.wk-G.wk===1?'':'s'} left`:'Target reached';
-  $('sname').textContent=S.name;const d=$('dots');d.innerHTML='';for(let i=0;i<S.balls;i++){const e=document.createElement('i');const h=G.hist[i];if(h)e.className=h==='W'?'w':h>=4?'b':'r';d.appendChild(e)}}
+function hud(){const S=W.S,T=tgt();$('score').textContent=G.runs+'/'+G.wk;const left=S.balls-G.ball,need=T-G.runs,wl=S.wk-G.wk;
+  $('need').textContent=need>0?`${G.bowl?'They need':'Need'} ${need} off ${left} ball${left===1?'':'s'} · ${wl} wicket${wl===1?'':'s'} left`:'Target reached';
+  $('sname').textContent=S.name+(G.bowl?' · bowling':'');const d=$('dots');d.innerHTML='';for(let i=0;i<S.balls;i++){const e=document.createElement('i');const h=G.hist[i];if(h!==undefined)e.className=h==='W'?'w':h>=4?'b':'r';d.appendChild(e)}}
 let banT=0;function banner(t,s,dur){$('bTitle').textContent=t;$('bSub').textContent=s||'';$('bSub').style.display=s?'':'none';$('banner').style.opacity=1;banT=performance.now()+(dur||1500)}
 function tip(t){const e=$('tip');if(!t){e.classList.add('hide');return}e.textContent=t;e.classList.remove('hide')}
 function loftUI(){const b=$('loft');b.classList.toggle('on',G.loft);b.querySelector('small').textContent=G.loft?'in the air':'along the ground'}
+const PACES=['Slow','Medium','Fast'];
+function paceUI(){$('pace').querySelector('small').textContent=PACES[G.pace];$('bowlBtn').disabled=G.phase!=='ready'}
+/* bowling targets: what the computer has to chase */
+const BOWLT={lane:18,roof:19,paddy:38};
+const tgt=()=>G.bowl?BOWLT[W.S.id]:W.S.target;
+const key=(S,bowl)=>S.id+(bowl?'_bowl':'');
 
 /* ---------- flow ---------- */
-function startStreet(i){G.si=i;W=buildWorld(STREETS[i]);Object.assign(G,{mode:'play',runs:0,wk:0,ball:0,hist:[],loft:false,fx:[]});
-  $('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('loft').classList.remove('hide');loftUI();
-  cam.x=cam.tx=0;cam.y=cam.ty=W.S.camY;cam.yaw=cam.tyaw=.16;hud();banner(W.S.name,`${W.S.target} to win off ${W.S.balls} balls`,2200);nextBall(1.6)}
-function nextBall(delay){const S=W.S;G.phase='ready';G.pt=-(delay||.9);G.swingT=-1;G.swingDone=false;G.hit=false;G.res=null;G.b=null;G.stumpsDown=0;
+function startStreet(i){G.si=i;W=buildWorld(STREETS[i]);Object.assign(G,{mode:'play',runs:0,wk:0,ball:0,hist:[],loft:false,fx:[],seen:[],pace:1,spot:{x:0,y:-4.6}});
+  $('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');
+  $('loft').classList.toggle('hide',G.bowl);document.body.classList.toggle('bowling',!!G.bowl);$('bowlCtl').classList.toggle('hide',!G.bowl);loftUI();paceUI();
+  cam.x=cam.tx=0;cam.y=cam.ty=W.S.camY;cam.yaw=cam.tyaw=.16;hud();
+  banner(W.S.name,G.bowl?`Defend ${tgt()} off ${W.S.balls} balls`:`${W.S.target} to win off ${W.S.balls} balls`,2200);nextBall(1.6)}
+function nextBall(delay){const S=W.S;G.phase='ready';G.pt=-(delay||.9);G.swingT=-1;G.swingDone=false;G.hit=false;G.res=null;G.b=null;G.stumpsDown=0;G.ai=null;
   for(const f of W.fl){f.x=f.hx;f.y=f.hy}G.bw={x:-.35,y:Math.max(S.bowlY-5,S.zone.y0)};
-  tip(G.first?'Tap the ground where you want to hit it. Tap again as the ball arrives to swing.':'')}
+  if(G.bowl){paceUI();tip(G.firstB?'Tap the pitch where the ball should bounce, pick a pace, then Bowl. Mix it up: the batter learns.':'')}
+  else tip(G.first?'Tap the ground where you want to hit it. Tap again as the ball arrives to swing.':'')}
+function bowlNow(){if(!G.bowl||G.phase!=='ready'||G.mode!=='play')return;G.phase='runup';G.pt=0;G.firstB=false;tip('');paceUI()}
 function release(){const S=W.S,b={x:G.bw.x+.25,y:S.bowlY,z:2,vx:0,vy:0,vz:0,bo:0,maxD:0,trail:[],t:0,hit:false};
-  const v=lerp(S.pace[0],S.pace[1],R()),yb=lerp(S.bounceY[0],S.bounceY[1],R()),tx=lerp(-.45,.5,R()),t1=(yb-b.y)/v,tot=(0-b.y)/v;
-  b.vy=v;b.vx=(tx-b.x)/tot;b.vz=(4.9*t1*t1-b.z)/t1;b.rest=S.rest*lerp(.9,1.1,R());G.b=b;G.phase='bowl';G.pt=0;SFX.bowl()}
-function swing(){if(G.swingDone||G.phase!=='bowl'&&G.phase!=='ready'&&G.phase!=='runup')return;if(G.phase!=='bowl')return;G.swingDone=true;G.swingT=0;G.first=false;tip('')}
+  let v,yb,tx;
+  if(G.bowl){const sp=[S.pace[0]*.82,(S.pace[0]+S.pace[1])/2,S.pace[1]*1.06][G.pace],err=[.22,.32,.5][G.pace],gs=()=>(R()+R()+R()-1.5)/1.5;
+    v=sp*lerp(.97,1.03,R());yb=clamp(G.spot.y+gs()*err*1.6,S.bowlY+3,-.9);tx=G.spot.x+gs()*err*.5}
+  else{v=lerp(S.pace[0],S.pace[1],R());yb=lerp(S.bounceY[0],S.bounceY[1],R());tx=lerp(-.45,.5,R())}
+  const t1=(yb-b.y)/v,tot=(0-b.y)/v;b.vy=v;b.vx=(tx-b.x)/tot;b.vz=(4.9*t1*t1-b.z)/t1;b.rest=S.rest*lerp(.9,1.1,R());G.b=b;G.phase='bowl';G.pt=0;SFX.bowl();
+  if(G.bowl)G.ai=aiPlan(b,{x:tx,y:yb,v,p:G.pace})}
+function wide(){if(G.res)return;G.res={runs:1};G.phase='dead';G.pt=0;G.runs+=1;G.wides=(G.wides||0)+1;SFX.wall();banner('WIDE',G.ai&&G.ai.high?'Over his head. One run, bowl it again.':'One run, and bowl it again.',1300);hud()}
+/* ---------- the computer batter ---------- */
+function aiPlan(b,d){const S=W.S;
+  let tc=0;{const bb=Object.assign({},b,{trail:[]});while(bb.y<-.4&&tc<3){stepBall(bb,.004);tc+=.004}
+    var zc=0;{const bb2=Object.assign({},b,{trail:[]});let t=0;while(bb2.y<-.4&&t<3){stepBall(bb2,.004);t+=.004}zc=bb2.z}}
+  const len=-d.y,onStumps=Math.abs(d.x)<.32;
+  /* how hard the ball is: good length on the stumps is hardest, full tosses and long hops are easy */
+  let q=len<1.8?.15:len<3.2?.55:len<5.8?1:len<7.5?.6:.3;q*=onStumps?1:Math.abs(d.x)<.6?.8:.55;q+=d.p*.12;if(zc>1.5)q*=.6;
+  /* it learns: a ball like one of the last few is easier to read */
+  const sim=G.seen.slice(-4).filter(s=>Math.abs(s.y-d.y)<1.1&&Math.abs(s.x-d.x)<.35&&s.p===d.p).length;const conf=Math.min(1,sim/2);
+  const last=G.seen[G.seen.length-1];let bias=0;if(last&&last.p>d.p)bias=-.07*(last.p-d.p);if(last&&last.p<d.p)bias=.05*(d.p-last.p);
+  G.seen.push({x:d.x,y:d.y,p:d.p});
+  const ballsLeft=S.balls-G.ball,need=tgt()-G.runs,rate=need/Math.max(1,ballsLeft);
+  if(Math.abs(d.x)>.85)return{wide:true,leave:true,q,conf};if(zc>1.9)return{wide:true,leave:true,q,conf,high:true};if(Math.abs(d.x)>.5&&q>.45&&rate<1.6&&R()<.75)return{leave:true,q,conf};
+  const g=()=>(R()+R()+R()+R()-2)/1.15;const sigma=Math.max(.02,.03+.095*q-.06*conf);
+  const e=g()*sigma+bias*(1-conf*.6);
+  /* aim for the biggest gap between fielders, staying inside the street's safe arc */
+  const maxA=S.id==='lane'?.42:S.id==='roof'?.75:1.25;let best=0,bs=-1;
+  for(let a=-maxA;a<=maxA+1e-6;a+=.07){let m=99;for(const f of W.fl){if(f.sit)continue;const fa=Math.atan2(f.hx,-f.hy),dd=Math.hypot(f.hx,f.hy);m=Math.min(m,Math.abs(a-fa)*Math.min(dd,14))}
+    if(S.id==='paddy'&&a<-.5)m=-1;if(m>bs){bs=m;best=a}}
+  const lo=S.id==='paddy'?-.5:-maxA,aim=clamp(best+(R()-.5)*.6,lo,maxA);
+  const loftP=S.id==='roof'?.03:S.id==='lane'?.08+Math.max(0,rate-1.8)*.2:.16+(1-q)*.3+Math.max(0,rate-2.2)*.2;
+  return{at:Math.max(.05,tc-.11+e),aim,loft:R()<loftP,q,conf}}
+function swing(){if(G.swingDone||G.phase!=='bowl')return;G.swingDone=true;G.swingT=0;if(!G.bowl){G.first=false;tip('')}}
 function resolve(r){if(G.res)return;G.res=r;G.phase='dead';G.pt=0;const S=W.S;
-  if(r.out){G.wk++;G.hist[G.ball]='W';SFX.out();banner(r.title||'OUT',r.msg,1900)}
-  else{G.runs+=r.runs;G.hist[G.ball]=r.runs;if(r.runs>=4){SFX.cheer();banner(r.runs===6?'SIX':'FOUR',r.msg||'',1500)}else banner(r.runs?r.runs+' run'+(r.runs>1?'s':''):'Dot ball',r.msg||'',1100)}
+  if(r.out){G.wk++;G.hist[G.ball]='W';if(G.bowl)SFX.cheer();else SFX.out();banner(G.bowl?(r.title&&r.title!=='OUT'?r.title:'WICKET'):(r.title||'OUT'),r.msg,1900)}
+  else{G.runs+=r.runs;G.hist[G.ball]=r.runs;if(r.runs>=4){if(G.bowl)SFX.out();else SFX.cheer();banner(r.runs===6?'SIX':'FOUR',r.msg||'',1500)}else banner(r.runs?r.runs+' run'+(r.runs>1?'s':''):'Dot ball',r.msg||'',1100)}
+  if(G.bowl&&!r.out&&r.runs>0&&G.b&&G.b.hit){const b=G.b,fs=W.fl.filter(f=>!f.sit);let bf=null,bd=1e9;for(const f of fs){const d=Math.hypot(f.hx-b.x,f.hy-b.y);if(d<bd){bd=d;bf=f}}
+    if(bf){const Z=S.zone;bf.hx=clamp(lerp(bf.hx,b.x,.45),Z.x0+.5,Z.x1-.5);bf.hy=clamp(lerp(bf.hy,b.y,.45),Z.y0+.5,-4)}}
   G.ball++;hud()}
-function afterBall(){const S=W.S;if(G.runs>=S.target)return endStreet(true);if(G.wk>=S.wk||G.ball>=S.balls)return endStreet(false);nextBall()}
-function endStreet(won){const S=W.S;G.mode='end';$('loft').classList.add('hide');tip('');let stars=0;
-  if(won){stars=1+(S.balls-G.ball>=2?1:0)+(G.wk===0?1:0);save[S.id]=Math.max(save[S.id]||0,stars);SAVE()}
+function afterBall(){const S=W.S;const chased=G.runs>=tgt(),over=G.wk>=S.wk||G.ball>=S.balls;
+  if(G.bowl){if(chased)return endStreet(false);if(over)return endStreet(true)}else{if(chased)return endStreet(true);if(over)return endStreet(false)}nextBall()}
+function endStreet(won){const S=W.S,T=tgt();G.mode='end';$('loft').classList.add('hide');$('bowlCtl').classList.add('hide');tip('');let stars=0;const k=key(S,G.bowl);
+  if(won){stars=G.bowl?1+(G.runs<=T/2?1:0)+(G.wk>=S.wk?1:0):1+(S.balls-G.ball>=2?1:0)+(G.wk===0?1:0);save[k]=Math.max(save[k]||0,stars);SAVE()}
   const nx=STREETS[G.si+1];
-  $('endBox').innerHTML=`<p class="small">${S.name}</p><h2>${won?'Chased it down':'Not this time'}</h2>
-   <p class="lede">${won?`${G.runs}/${G.wk} with ${S.balls-G.ball} ball${S.balls-G.ball===1?'':'s'} to spare.`:`${G.runs}/${G.wk}. You needed ${S.target}.`}</p>
-   ${won?`<div class="stars" style="font-size:30px">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p class="small">One star for the win, one for two or more balls spare, one for not losing a wicket.</p>`:''}
-   <div class="btns">${won&&nx?`<button class="btn pri" data-go="${G.si+1}">Next: ${nx.name}</button>`:''}<button class="btn ${won&&nx?'':'pri'}" data-go="${G.si}">Bat again</button><button class="btn" data-menu>All streets</button></div>`;
+  const head=G.bowl?(won?'Defended it':'They chased it'):(won?'Chased it down':'Not this time');
+  const line=G.bowl?(won?`They finished ${G.runs}/${G.wk}, short of ${T}.`:`${G.runs}/${G.wk} with ${S.balls-G.ball} ball${S.balls-G.ball===1?'':'s'} left.`)
+    :(won?`${G.runs}/${G.wk} with ${S.balls-G.ball} ball${S.balls-G.ball===1?'':'s'} to spare.`:`${G.runs}/${G.wk}. You needed ${S.target}.`);
+  const why=G.bowl?'One star for the win, one for giving away half the target or less, one for bowling them out.':'One star for the win, one for two or more balls spare, one for not losing a wicket.';
+  $('endBox').innerHTML=`<p class="small">${S.name} · ${G.bowl?'bowling':'batting'}</p><h2>${head}</h2><p class="lede">${line}</p>
+   ${won?`<div class="stars" style="font-size:30px">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p class="small">${why}</p>`:''}
+   <div class="btns">${won&&nx?`<button class="btn pri" data-go="${G.si+1}">Next: ${nx.name}</button>`:''}<button class="btn ${won&&nx?'':'pri'}" data-go="${G.si}">${G.bowl?'Bowl again':'Bat again'}</button><button class="btn" data-menu>All streets</button></div>`;
   setTimeout(()=>$('end').classList.remove('hide'),700)}
-function showMenu(){G.mode='menu';$('hud').classList.add('hide');$('loft').classList.add('hide');$('end').classList.add('hide');tip('');
-  $('streets').innerHTML=STREETS.map((S,i)=>{const lock=i>0&&!save[STREETS[i-1].id],st=save[S.id]||0;
+function showMenu(){G.mode='menu';$('hud').classList.add('hide');$('loft').classList.add('hide');$('bowlCtl').classList.add('hide');$('end').classList.add('hide');tip('');
+  for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',(b.dataset.mode==='bowl')===!!G.bowl);
+  $('streets').innerHTML=STREETS.map((S,i)=>{const lock=i>0&&!save[key(STREETS[i-1],G.bowl)],st=save[key(S,G.bowl)]||0;
+    const head=G.bowl?`Defend ${BOWLT[S.id]} off ${S.balls} balls, they have ${S.wk} wickets.`:`${S.target} to win off ${S.balls} balls, ${S.wk} wickets.`;
     return`<button class="street" data-go="${i}" ${lock?'disabled':''}><h3><span>${i+1}. ${S.name}</span><span class="stars">${lock?'locked':'★'.repeat(st)+'☆'.repeat(3-st)}</span></h3>
-    <p><b>${S.target} to win off ${S.balls} balls, ${S.wk} wickets.</b> ${S.rules}</p></button>`}).join('');$('menu').classList.remove('hide')}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-menu]');if(!t)return;ac();if(t.dataset.menu!==undefined)showMenu();else startStreet(+t.dataset.go)});
+    <p><b>${head}</b> ${S.rules}</p></button>`}).join('');
+  $('howBat').classList.toggle('hide',!!G.bowl);$('howBowl').classList.toggle('hide',!G.bowl);$('menu').classList.remove('hide')}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mode]');if(m){G.bowl=m.dataset.mode==='bowl';save.mode=G.bowl?'bowl':'bat';SAVE();showMenu();return}
+  const t=e.target.closest('[data-go],[data-menu]');if(!t)return;ac();if(t.dataset.menu!==undefined)showMenu();else startStreet(+t.dataset.go)});
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();showMenu()});
 $('loft').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();G.loft=!G.loft;loftUI()});
+$('pace').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();G.pace=(G.pace+1)%3;paceUI()});
+$('bowlBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();bowlNow()});
 
 /* ---------- input ---------- */
+function setSpot(x,y){const S=W.S;G.spot={x:clamp(x,-1.1,1.1),y:clamp(y,S.bowlY+3.5,-1)}}
 cv.addEventListener('pointerdown',e=>{if(G.mode!=='play')return;ac();e.preventDefault();
-  const w=unproj((e.clientX)/SC,(e.clientY)/SC);G.aim=clamp(Math.atan2(w.x,-(w.y+.2)),-2.6,2.6);swing()});
+  const w=unproj((e.clientX)/SC,(e.clientY)/SC);
+  if(G.bowl){if(G.phase==='ready')setSpot(w.x,w.y);return}
+  G.aim=clamp(Math.atan2(w.x,-(w.y+.2)),-2.6,2.6);swing()});
 addEventListener('keydown',e=>{if(G.mode!=='play')return;ac();
+  if(G.bowl){const s=G.spot;let hit=true;
+    if(e.key==='ArrowLeft')setSpot(s.x-.15,s.y);else if(e.key==='ArrowRight')setSpot(s.x+.15,s.y);else if(e.key==='ArrowUp')setSpot(s.x,s.y-.4);else if(e.key==='ArrowDown')setSpot(s.x,s.y+.4);
+    else if(e.key==='p'||e.key==='P'){G.pace=(G.pace+1)%3;paceUI()}else if(e.key===' '||e.key==='Enter')bowlNow();else hit=false;if(hit)e.preventDefault();return}
   if(e.key==='ArrowLeft'){G.aim=clamp(G.aim-.14,-2.6,2.6);e.preventDefault()}else if(e.key==='ArrowRight'){G.aim=clamp(G.aim+.14,-2.6,2.6);e.preventDefault()}
   else if(e.key===' '||e.key==='Enter'){swing();e.preventDefault()}else if(e.key==='l'||e.key==='L'||e.key==='ArrowUp'){G.loft=!G.loft;loftUI();e.preventDefault()}});
 
@@ -318,12 +382,13 @@ function stepBall(b,dt){const S=W.S;const px=b.x,py=b.y,pz=b.z;
       b[a]=bd.at-bd.dir*.05;b['v'+a]*=-.45;b['v'+o]*=.8;SFX.wall()}
     else if(bd.over)return resolve(bd.over)}}
 function update(dt){const S=W.S,b=G.b;G.pt+=dt;
-  if(G.phase==='ready'&&G.pt>0){G.phase='runup';G.pt=0}
+  if(G.phase==='ready'&&G.pt>0&&!G.bowl){G.phase='runup';G.pt=0}
   if(G.phase==='runup'){G.bw.y=lerp(Math.max(S.bowlY-5,S.zone.y0),S.bowlY-.3,Math.min(1,G.pt/1.05));if(G.pt>=1.05)release()}
   if(G.swingT>=0)G.swingT+=dt;
+  if(G.bowl&&G.ai&&!G.ai.leave&&!G.swingDone&&G.phase==='bowl'&&G.b&&G.b.t>=G.ai.at){G.aim=G.ai.aim;G.loft=G.ai.loft;swing()}
   if(b){for(let k=0;k<4;k++){if(G.res&&G.phase!=='dead')break;const py=b.y;stepBall(b,dt/4);
       if(!b.hit&&G.phase==='bowl'){if(py<-.4&&b.y>=-.4){if(G.swingT>=0&&Math.abs(G.swingT-.11)<.15&&Math.abs(b.x-.05)<.75&&b.z<1.7){contact(b);break}}
-        if(py<.75&&b.y>=.75){if(Math.abs(b.x)<.3&&b.z<.68){G.stumpsDown=1;SFX.stumps();resolve({out:true,title:'BOWLED',msg:'Bricks everywhere.'})}
+        if(py<.75&&b.y>=.75){if(G.bowl&&G.ai&&G.ai.wide){wide();break}if(Math.abs(b.x)<.3&&b.z<.68){G.stumpsDown=1;SFX.stumps();resolve({out:true,title:'BOWLED',msg:{bricks:'Bricks everywhere.',chair:'The chair goes over.',sticks:'Sticks everywhere.'}[W.S.stumps]})}
           else resolve({runs:0,msg:G.swingDone?'Played and missed.':'Left alone.'})}}}
     b.trail.push([b.x,b.y,b.z]);if(b.trail.length>7)b.trail.shift()}
   if(G.phase==='play'&&b){for(const f of W.fl){const d=Math.hypot(f.x-b.x,f.y-b.y),reach=f.sit?2.9:2.2;
@@ -345,8 +410,11 @@ function render(){const S=W.S;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1b14
   /* ground */
   {const gw=W.g,ox=(gw.x0-cam.x)*PPM,oy=(gw.y0-cam.y)*PPM,T=-cam.yaw,c=Math.cos(T),s=Math.sin(T);
    ctx.setTransform(c,s*SQ,-s,c*SQ,AW/2+ox*c-oy*s,AH*.5+(ox*s+oy*c)*SQ);ctx.drawImage(gw.cv,0,0)}
+  /* bounce-spot marker (bowling) */
+  if(G.mode==='play'&&G.bowl&&G.spot&&(G.phase==='ready'||G.phase==='runup')){ctx.setTransform(1,0,0,1,0,0);const c=proj(G.spot.x,G.spot.y),r=[.7,.6,.5][G.pace];
+    for(let a=0;a<6.28;a+=.35){const p=proj(G.spot.x+Math.cos(a)*r,G.spot.y+Math.sin(a)*r);ctx.fillStyle=['#9fd3ff','#fff6e0','#ff9d5c'][G.pace];ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}ctx.fillRect(Math.round(c.x),Math.round(c.y),1,1)}
   /* aim marker */
-  if(G.mode==='play'&&(G.phase==='ready'||G.phase==='runup'||G.phase==='bowl')){ctx.setTransform(1,0,0,1,0,0);
+  if(G.mode==='play'&&!G.bowl&&(G.phase==='ready'||G.phase==='runup'||G.phase==='bowl')){ctx.setTransform(1,0,0,1,0,0);
     for(let r=1.2;r<6;r+=.55){const p=proj(Math.sin(G.aim)*r,-Math.cos(G.aim)*r-.2);ctx.fillStyle=G.loft?'rgba(255,190,90,.85)':'rgba(255,250,235,.7)';ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
     const p=proj(Math.sin(G.aim)*6.3,-Math.cos(G.aim)*6.3-.2);ctx.fillStyle=G.loft?'#ffb24d':'#fff6e0';ctx.fillRect(Math.round(p.x)-1,Math.round(p.y)-1,3,3)}
   /* collect items */

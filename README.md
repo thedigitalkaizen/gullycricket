@@ -4,6 +4,8 @@ Gully cricket in the browser, in one HTML file. Three streets, each with its own
 
 Play: https://thedigitalkaizen.github.io/gullycricket/
 
-Tap the ground where you want the ball to go, and tap as the ball arrives to swing. Loft lifts it into the air. Keyboard: arrows aim, Space swings, L lofts.
+Bat: tap the ground where you want the ball to go, and tap as the ball arrives to swing. Loft lifts it into the air. Keyboard: arrows aim, Space swings, L lofts.
+
+Bowl: tap the pitch where the ball should bounce, pick Slow, Medium or Fast, and press Bowl. The computer bats, aims for the gaps and learns a ball you keep repeating; the fielders move to where it scores. Too wide or over its head is a wide. Keyboard: arrows move the mark, P changes pace, Space bowls.
 
 The scenery is fake 3D made with sprite stacking: every house, palm and player is a pile of flat slices drawn in code.
