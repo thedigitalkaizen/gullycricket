@@ -16,6 +16,12 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:cri
 #dots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;max-width:150px}
 #dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18);display:block}
 #dots i.r{background:#e9d9b6}#dots i.b{background:#f0b341}#dots i.w{background:#d8442e}
+#rp{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}body.replay #rp{display:block}
+#rp i{position:fixed;left:0;right:0;height:8vh;background:#050302}#rp i.t{top:0}#rp i.b{bottom:0}
+#rp b{position:fixed;left:14px;top:calc(8vh + 12px);font:800 13px system-ui;letter-spacing:.22em;color:#fff;background:#c4322a;padding:5px 10px;border-radius:4px}
+#rp span{position:fixed;right:14px;bottom:calc(8vh + 12px);font:600 12px system-ui;color:#f3ead8;opacity:.75}
+body.replay #hud,body.replay #loft,body.replay #bowlCtl,body.replay #tip,body.replay #banner{visibility:hidden}
+.modes.m4{flex-wrap:wrap}.modes.m4 button{flex:1 1 40%}
 #banner{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;transition:opacity .25s;opacity:0;width:min(92vw,520px)}
 #banner b{display:block;font-size:clamp(28px,8vw,48px);font-weight:900;letter-spacing:1px;color:#fff3d6;text-shadow:0 3px 0 #5a2412,0 0 18px rgba(0,0,0,.6)}
 #banner span{display:inline-block;margin-top:6px;font-size:15px;background:rgba(20,12,8,.78);padding:6px 12px;border-radius:9px}
@@ -50,17 +56,18 @@ h1{font-size:clamp(34px,10vw,56px);margin:0;line-height:1;letter-spacing:-1px;co
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
   <div class="pill"><div class="score" id="score">0/0</div><div class="small" id="need"></div><div id="dots"></div></div>
-  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div style="display:flex;gap:6px"><button id="muteBtn" class="mb">Sound</button><button id="menuBtn">Streets</button></div><div class="pill small" id="sname"></div></div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div style="display:flex;gap:6px"><button id="viewBtn" class="mb">View</button><button id="muteBtn" class="mb">Sound</button><button id="menuBtn">Streets</button></div><div class="pill small" id="sname"></div></div>
 </div>
 <div id="banner"><b id="bTitle"></b><span id="bSub"></span></div>
 <div id="tip" class="hide"></div>
+<div id="rp"><i class="t"></i><i class="b"></i><b>REPLAY</b><span>Tap to skip</span></div>
 <button id="loft" class="hide">LOFT<small>off</small></button>
 <div id="bowlCtl" class="hide"><button id="pace" class="rb">PACE<small>Medium</small></button><button id="bowlBtn" class="rb big">BOWL</button></div>
 
 <div id="menu" class="ov"><div class="box">
   <h1>One Tip One Hand</h1>
   <p class="lede">Gully cricket. Every street has its own house rules, and the ball is a tennis ball wrapped in tape. Bat to chase a target, or bowl to stop the computer chasing yours.</p>
-  <div class="modes"><button data-mode="bat" class="on">Bat</button><button data-mode="bowl">Bowl</button><button data-mode="nets">Practice nets</button></div>
+  <div class="modes m4"><button data-mode="bat" class="on">Bat</button><button data-mode="bowl">Bowl</button><button data-mode="so">Super Over</button><button data-mode="nets">Practice nets</button></div>
   <div class="modes diff"><button data-diff="0">Easy</button><button data-diff="1">Normal</button><button data-diff="2">Hard</button></div>
   <p class="small" id="diffNote" style="margin:-6px 0 14px"></p>
   <div id="streets"></div>
@@ -76,7 +83,7 @@ const PPM=8,SQ=.75;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const shC=document.createElement('canvas'),sctx=shC.getContext('2d');
 let AW=200,AH=300,SC=3;
-function resize(){const W=innerWidth,H=innerHeight;SC=Math.max(3,Math.floor(Math.min(W/92,H/165)));AW=Math.ceil(W/SC);AH=Math.ceil(H/SC);
+function resize(){const W=innerWidth,H=innerHeight;SC=Math.max(3,Math.floor(Math.min(W/92,H/165)));if(self.ZA)SC+=Math.max(1,Math.round(SC*.5));AW=Math.ceil(W/SC);AH=Math.ceil(H/SC);
   cv.width=shC.width=AW;cv.height=shC.height=AH;cv.style.width=AW*SC+'px';cv.style.height=AH*SC+'px';ctx.imageSmoothingEnabled=false;sctx.imageSmoothingEnabled=false}
 addEventListener('resize',resize);resize();
 let seed=1;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -267,7 +274,7 @@ function shadowWall(wl){const p=proj(wl.x,wl.y);if(!onScreen(p,wl.len*PPM+40))re
 /* ================= game state ================= */
 const G={mode:'menu',si:0,runs:0,wk:0,ball:0,phase:'',pt:0,aim:0,loft:false,swingT:-1,swingDone:false,hit:false,res:null,b:null,fx:[],tip:'',out:false,stumpsDown:0,first:true};
 let save={};try{save=JSON.parse(localStorage.getItem('otoh.v1')||'{}')}catch(e){}
-G.bowl=save.mode==='bowl';G.nets=save.mode==='nets';G.diff=save.diff===undefined?0:save.diff;G.parts=[];G.trauma=0;G.stop=0;G.firstB=true;G.seen=[];G.pace=1;
+G.bowl=save.mode==='bowl';G.nets=save.mode==='nets';G.so=save.mode==='so';G.view=save.view|0;G.tape=[];G.diff=save.diff===undefined?0:save.diff;G.parts=[];G.trauma=0;G.stop=0;G.firstB=true;G.seen=[];G.pace=1;
 const SAVE=()=>{try{localStorage.setItem('otoh.v1',JSON.stringify(save))}catch(e){}};
 
 /* ---------- sound (synthesised, no files) ---------- */
@@ -285,7 +292,8 @@ const SFX={bat:q=>{nz(.05,1400,1.2,.7);tn(240,.09,.35+.2*q,'triangle',130)},boun
 function hud(){const S=W.S,T=tgt();$('score').textContent=G.runs+'/'+G.wk;const left=S.balls-G.ball,need=T-G.runs,wl=S.wk-G.wk;
   $('need').textContent=need>0?`${G.bowl?'They need':'Need'} ${need} off ${left} ball${left===1?'':'s'} · ${wl} wicket${wl===1?'':'s'} left`:'Target reached';
   if(G.nets){$('score').textContent=G.runs+' runs';$('need').textContent=`Nets · ${G.netsHits||0} hit of ${G.netsBalls||0} · ${G.netsOut||0} out`}
-  $('sname').textContent=S.name+(G.bowl?' · bowling':G.nets?' · nets':'')+' · '+D().n;const d=$('dots');d.innerHTML='';for(let i=0;i<S.balls;i++){const e=document.createElement('i');const h=G.hist[i];if(h!==undefined)e.className=h==='W'?'w':h>=4?'b':'r';d.appendChild(e)}}
+  if(G.so&&G.soS&&G.soS.inn===0){const left=S.balls-G.ball,wl=S.wk-G.wk;$('need').textContent=`${G.bowl?'They set':'Set'} a target · ${left} ball${left===1?'':'s'} · ${wl} wicket${wl===1?'':'s'} left`}
+  $('sname').textContent=S.name+(G.so?' · Super Over'+(G.soS&&G.soS.round>1?' '+G.soS.round:''):G.bowl?' · bowling':G.nets?' · nets':'')+' · '+D().n;const d=$('dots');d.innerHTML='';for(let i=0;i<S.balls;i++){const e=document.createElement('i');const h=G.hist[i];if(h!==undefined)e.className=h==='W'?'w':h>=4?'b':'r';d.appendChild(e)}}
 let banT=0;function banner(t,s,dur){$('bTitle').textContent=t;$('bSub').textContent=s||'';$('bSub').style.display=s?'':'none';$('banner').style.opacity=1;banT=performance.now()+(dur||1500)}
 function tip(t){const e=$('tip');if(!t){e.classList.add('hide');return}e.textContent=t;e.classList.remove('hide')}
 function loftUI(){const b=$('loft');b.classList.toggle('on',G.loft);b.querySelector('small').textContent=G.loft?'in the air':'along the ground'}
@@ -296,20 +304,31 @@ const DIFF=[{n:'Easy',win:.24,pace:.8,stump:.2,reach:.95,ai:1.5,help:1,note:'Slo
  {n:'Hard',win:.12,pace:1.05,stump:.3,reach:.72,ai:.75,help:0,note:'Full pace, a tight window and no helpers. Read the ball yourself.'}];
 const D=()=>DIFF[G.diff|0];
 const camBase=()=>-Math.min(AH*.27/(PPM*SQ),12);
+/* camera views: yaw turns the whole street; Close-up draws bigger pixels */
+const VIEWS=[{id:'bat',n:'Batter',yaw:.16},{id:'tv',n:'TV',yaw:Math.PI+.1},{id:'side',n:'Wide',yaw:.62},{id:'close',n:'Close',yaw:.16,zoom:1}];
+function viewY(V){return V.id==='tv'?-AH*.18/(PPM*SQ):V.id==='side'?W.S.bowlY*.36:camBase()}
+function camAim(){const b=G.b,V=VIEWS[G.rp?G.rp.view:G.view|0];cam.tyaw=V.yaw;
+  if((G.phase==='play'||G.phase==='dead')&&b&&b.hit){cam.tx=clamp(b.x*.85,-14,14);cam.ty=V.id==='bat'||V.id==='close'?Math.min(b.y*.85,camBase()*.4):lerp(viewY(V),b.y,.75)}
+  else{cam.tx=0;cam.ty=viewY(V)}}
+function camSnap(){camAim();cam.x=cam.tx;cam.y=cam.ty;cam.yaw=cam.tyaw;camSet()}
+function setZoom(on){on=on?1:0;if((self.ZA|0)!==on){self.ZA=on;resize()}}
+function setView(i){G.view=i;save.view=i;SAVE();setZoom(VIEWS[i].zoom);camSnap();$('viewBtn').textContent=VIEWS[i].n}
+const SO_PAR={lane:11,roof:11,paddy:14};
 function paceUI(){$('pace').querySelector('small').textContent=PACES[G.pace];$('bowlBtn').disabled=G.phase!=='ready'}
 /* bowling targets: what the computer has to chase */
 const BOWLT={lane:18,roof:19,paddy:38};
-const tgt=()=>G.bowl?BOWLT[W.S.id]:W.S.target;
+const tgt=()=>G.so&&G.soS?(G.soS.inn?G.soS.scores[0]+1:SO_PAR[W.S.id]):G.bowl?BOWLT[W.S.id]:W.S.target;
 const key=(S,bowl)=>S.id+(bowl?'_bowl':'');
 function ms(e){const v=Math.round(Math.abs(e)*1000);return v<20?'right on time':v+' ms '+(e<0?'early':'late')}
 
 /* ---------- flow ---------- */
-function startStreet(i){G.si=i;W=buildWorld(STREETS[i]);Object.assign(G,{mode:'play',runs:0,wk:0,ball:0,hist:[],loft:false,fx:[],seen:[],pace:1,spot:{x:0,y:-4.6}});
+function startStreet(i){if(G.so){G.soS=G.soKeep||{first:R()<.5?'bat':'bowl',round:1};G.soKeep=null;G.soS.inn=0;G.soS.scores=[];G.bowl=G.soS.first==='bowl'}
+  G.si=i;W=buildWorld(G.so?Object.assign({},STREETS[i],{balls:6,wk:2}):STREETS[i]);Object.assign(G,{mode:'play',runs:0,wk:0,ball:0,hist:[],loft:false,fx:[],seen:[],pace:1,spot:{x:0,y:-4.6}});
   $('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');
   $('loft').classList.toggle('hide',G.bowl);document.body.classList.toggle('bowling',!!G.bowl);$('bowlCtl').classList.toggle('hide',!G.bowl);loftUI();paceUI();
-  cam.x=cam.tx=0;cam.y=cam.ty=camBase();cam.yaw=cam.tyaw=.16;hud();
-  G.netsHits=0;G.netsBalls=0;G.netsOut=0;banner(W.S.name,G.nets?'Practice nets: no score, no wickets':G.bowl?`Defend ${tgt()} off ${W.S.balls} balls`:`${W.S.target} to win off ${W.S.balls} balls`,2200);nextBall(1.6)}
-function nextBall(delay){const S=W.S;G.phase='ready';G.pt=-(delay||.9);G.swingT=-1;G.swingDone=false;G.hit=false;G.res=null;G.b=null;G.stumpsDown=0;G.ai=null;
+  hud();
+  G.netsHits=0;G.netsBalls=0;G.netsOut=0;if(G.so){const s=G.soS;banner(s.round>1?'Super Over '+s.round:'Super Over',G.bowl?(s.round>1?'They bat first this time. You bowl.':'They won the toss and bat first. You bowl.'):(s.round>1?'You bat first this time. Set a target.':'You won the toss. Bat first and set a target.'),2600);nextBall(2.4);setView(G.view|0);return}banner(W.S.name,G.nets?'Practice nets: no score, no wickets':G.bowl?`Defend ${tgt()} off ${W.S.balls} balls`:`${W.S.target} to win off ${W.S.balls} balls`,2200);nextBall(1.6);setView(G.view|0)}
+function nextBall(delay){const S=W.S;G.tape=[];G.rp=null;G.phase='ready';G.pt=-(delay||.9);G.swingT=-1;G.swingDone=false;G.hit=false;G.res=null;G.b=null;G.stumpsDown=0;G.ai=null;
   for(const f of W.fl){f.x=f.hx;f.y=f.hy;f.rot=Math.atan2(f.x,-f.y);f.catchT=0;f.moving=0}G.bw={x:-.35,y:Math.max(S.bowlY-5,S.zone.y0)};G.bat={x:.35,y:.05,rot:Math.PI,run:0,running:false};
   if(G.bowl){paceUI();tip(G.firstB?'Tap the pitch where the ball should bounce, pick a pace, then Bowl. Mix it up: the batter learns.':'')}
   else if(!(G.nets&&G.netsBalls))tip(G.first||G.nets?'Tap the ground to aim. Swing by tapping when the yellow ring closes onto the white one and both turn green.':'')}
@@ -354,7 +373,19 @@ function resolve(r){if(G.res)return;G.res=r;G.phase='dead';G.pt=0;const S=W.S;
   if(G.bowl&&!r.out&&r.runs>0&&G.b&&G.b.hit){const b=G.b,fs=W.fl.filter(f=>!f.sit);let bf=null,bd=1e9;for(const f of fs){const d=Math.hypot(f.hx-b.x,f.hy-b.y);if(d<bd){bd=d;bf=f}}
     if(bf){const Z=S.zone;bf.hx=clamp(lerp(bf.hx,b.x,.45),Z.x0+.5,Z.x1-.5);bf.hy=clamp(lerp(bf.hy,b.y,.45),Z.y0+.5,-4)}}
   G.ball++;hud()}
-function afterBall(){const S=W.S;if(G.nets)return nextBall(.6);const chased=G.runs>=tgt(),over=G.wk>=S.wk||G.ball>=S.balls;
+function soInnings(){const s=G.soS;s.scores[0]=G.runs;s.w0=G.wk;s.inn=1;G.bowl=!G.bowl;Object.assign(G,{runs:0,wk:0,ball:0,hist:[],loft:false,seen:[],pace:1,spot:{x:0,y:-4.6}});
+  $('loft').classList.toggle('hide',G.bowl);document.body.classList.toggle('bowling',!!G.bowl);$('bowlCtl').classList.toggle('hide',!G.bowl);loftUI();paceUI();
+  const T=s.scores[0]+1;banner('Target '+T,G.bowl?`They need ${T} off 6 balls. Stop them.`:`You need ${T} off 6 balls.`,2600);nextBall(2.6);setView(G.view|0);hud()}
+function soEnd(){const s=G.soS,S=W.S;G.mode='end';$('loft').classList.add('hide');$('bowlCtl').classList.add('hide');tip('');
+  const yf=G.bowl,you=yf?s.scores[0]:G.runs,them=yf?G.runs:s.scores[0],yw=yf?s.w0:G.wk,tw=yf?G.wk:s.w0,res=you>them?1:you<them?-1:0;
+  if(res>0){save['so_'+S.id]=(save['so_'+S.id]||0)+1;SAVE()}
+  if(res===0)G.soKeep={first:G.bowl?'bowl':'bat',round:s.round+1};
+  $('endBox').innerHTML=`<p class="small">${S.name} · Super Over${s.round>1?' '+s.round:''}</p><h2>${res>0?'You win the Super Over':res<0?'They win the Super Over':'Tied'}</h2>
+   <p class="lede">You ${you}/${yw} · They ${them}/${tw}</p>${res===0?'<p class="small">Another Super Over. Whoever batted second bats first.</p>':res>0?`<p class="small">Super Over wins on this street: ${save['so_'+S.id]}</p>`:''}
+   <div class="btns">${res===0?'<button class="btn pri" data-so-again>Next Super Over</button>':`<button class="btn pri" data-go="${G.si}">Play again</button>`}<button class="btn" data-menu>All streets</button></div>`;
+  setTimeout(()=>$('end').classList.remove('hide'),700)}
+function afterBall(){const S=W.S;if(G.nets)return nextBall(.6);
+  if(G.so){const over=G.wk>=S.wk||G.ball>=S.balls;if(G.soS.inn===0)return over?soInnings():nextBall();return G.runs>=tgt()||over?soEnd():nextBall()}const chased=G.runs>=tgt(),over=G.wk>=S.wk||G.ball>=S.balls;
   if(G.bowl){if(chased)return endStreet(false);if(over)return endStreet(true)}else{if(chased)return endStreet(true);if(over)return endStreet(false)}nextBall()}
 function endStreet(won){const S=W.S,T=tgt();G.mode='end';$('loft').classList.add('hide');$('bowlCtl').classList.add('hide');tip('');let stars=0;const k=key(S,G.bowl);
   if(won){stars=G.bowl?1+(G.runs<=T/2?1:0)+(G.wk>=S.wk?1:0):1+(S.balls-G.ball>=2?1:0)+(G.wk===0?1:0);save[k]=Math.max(save[k]||0,stars);SAVE()}
@@ -368,17 +399,19 @@ function endStreet(won){const S=W.S,T=tgt();G.mode='end';$('loft').classList.add
    <div class="btns">${won&&nx?`<button class="btn pri" data-go="${G.si+1}">Next: ${nx.name}</button>`:''}<button class="btn ${won&&nx?'':'pri'}" data-go="${G.si}">${G.bowl?'Bowl again':'Bat again'}</button><button class="btn" data-menu>All streets</button></div>`;
   setTimeout(()=>$('end').classList.remove('hide'),700)}
 function showMenu(){G.mode='menu';$('hud').classList.add('hide');$('loft').classList.add('hide');$('bowlCtl').classList.add('hide');$('end').classList.add('hide');tip('');
-  const md=G.nets?'nets':G.bowl?'bowl':'bat';for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===md);
+  G.soKeep=null;setZoom(0);document.body.classList.remove('replay');if(G.so)G.bowl=false;
+  const md=G.so?'so':G.nets?'nets':G.bowl?'bowl':'bat';for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===md);
   for(const b of document.querySelectorAll('[data-diff]'))b.classList.toggle('on',+b.dataset.diff===(G.diff|0));$('diffNote').textContent=D().note;
-  $('streets').innerHTML=STREETS.map((S,i)=>{const lock=!G.nets&&i>0&&!save[key(STREETS[i-1],G.bowl)],st=save[key(S,G.bowl)]||0;
-    const head=G.nets?'Practice here: bat as long as you like, no score kept.':G.bowl?`Defend ${BOWLT[S.id]} off ${S.balls} balls, they have ${S.wk} wickets.`:`${S.target} to win off ${S.balls} balls, ${S.wk} wickets.`;
-    return`<button class="street" data-go="${i}" ${lock?'disabled':''}><h3><span>${i+1}. ${S.name}</span><span class="stars">${G.nets?'':lock?'locked':'★'.repeat(st)+'<span class="off">'+'★'.repeat(3-st)+'</span>'}</span></h3>
+  $('streets').innerHTML=STREETS.map((S,i)=>{const lock=!G.nets&&!G.so&&i>0&&!save[key(STREETS[i-1],G.bowl)],st=save[key(S,G.bowl)]||0;
+    const head=G.so?`Super Over: 6 balls each, 2 wickets, the toss decides who bats first. Wins here: ${save['so_'+S.id]||0}.`:G.nets?'Practice here: bat as long as you like, no score kept.':G.bowl?`Defend ${BOWLT[S.id]} off ${S.balls} balls, they have ${S.wk} wickets.`:`${S.target} to win off ${S.balls} balls, ${S.wk} wickets.`;
+    return`<button class="street" data-go="${i}" ${lock?'disabled':''}><h3><span>${i+1}. ${S.name}</span><span class="stars">${G.nets||G.so?'':lock?'locked':'★'.repeat(st)+'<span class="off">'+'★'.repeat(3-st)+'</span>'}</span></h3>
     <p><b>${head}</b> ${S.rules}</p></button>`}).join('');
   $('howBat').classList.toggle('hide',!!G.bowl);G.mute=!!save.mute;$('muteBtn').textContent=G.mute?'Muted':'Sound';$('howBowl').classList.toggle('hide',!G.bowl);$('menu').classList.remove('hide')}
-document.addEventListener('click',e=>{const m=e.target.closest('[data-mode]');if(m){G.bowl=m.dataset.mode==='bowl';G.nets=m.dataset.mode==='nets';save.mode=m.dataset.mode;SAVE();showMenu();return}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mode]');if(m){G.bowl=m.dataset.mode==='bowl';G.nets=m.dataset.mode==='nets';G.so=m.dataset.mode==='so';save.mode=m.dataset.mode;SAVE();showMenu();return}
   const dfb=e.target.closest('[data-diff]');if(dfb){G.diff=+dfb.dataset.diff;save.diff=G.diff;SAVE();showMenu();return}
-  const t=e.target.closest('[data-go],[data-menu]');if(!t)return;ac();if(t.dataset.menu!==undefined)showMenu();else startStreet(+t.dataset.go)});
+  const t=e.target.closest('[data-go],[data-menu],[data-so-again]');if(!t)return;ac();if(t.dataset.menu!==undefined)showMenu();else if(t.dataset.soAgain!==undefined){const k=G.soKeep;startStreet(G.si);if(k){}}else startStreet(+t.dataset.go)});
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();showMenu()});
+$('viewBtn').addEventListener('click',e=>{e.stopPropagation();if(G.mode==='play')setView(((G.view|0)+1)%VIEWS.length)});
 $('muteBtn').addEventListener('click',e=>{e.stopPropagation();G.mute=!G.mute;save.mute=G.mute;SAVE();e.target.textContent=G.mute?'Muted':'Sound'});
 $('loft').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();G.loft=!G.loft;loftUI()});
 $('pace').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();ac();G.pace=(G.pace+1)%3;paceUI()});
@@ -386,11 +419,12 @@ $('bowlBtn').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDef
 
 /* ---------- input ---------- */
 function setSpot(x,y){const S=W.S;G.spot={x:clamp(x,-1.1,1.1),y:clamp(y,S.bowlY+3.5,-1)}}
-cv.addEventListener('pointerdown',e=>{if(G.mode!=='play')return;ac();e.preventDefault();
+cv.addEventListener('pointerdown',e=>{if(G.mode==='replay'){e.preventDefault();return endReplay()}if(G.mode!=='play')return;ac();e.preventDefault();
   const w=unproj((e.clientX)/SC,(e.clientY)/SC);
   if(G.bowl){if(G.phase==='ready')setSpot(w.x,w.y);return}
   G.aim=clamp(Math.atan2(w.x,-(w.y+.2)),-2.6,2.6);swing()});
-addEventListener('keydown',e=>{if(G.mode!=='play')return;ac();
+addEventListener('keydown',e=>{if(G.mode==='replay'){e.preventDefault();return endReplay()}if(G.mode!=='play')return;ac();
+  if(e.key==='v'||e.key==='V'){setView(((G.view|0)+1)%VIEWS.length);return}
   if(G.bowl){const s=G.spot;let hit=true;
     if(e.key==='ArrowLeft')setSpot(s.x-.15,s.y);else if(e.key==='ArrowRight')setSpot(s.x+.15,s.y);else if(e.key==='ArrowUp')setSpot(s.x,s.y-.4);else if(e.key==='ArrowDown')setSpot(s.x,s.y+.4);
     else if(e.key==='p'||e.key==='P'){G.pace=(G.pace+1)%3;paceUI()}else if(e.key===' '||e.key==='Enter')bowlNow();else hit=false;if(hit)e.preventDefault();return}
@@ -441,9 +475,10 @@ function update(dt){const S=W.S,b=G.b;G.pt+=dt;
   if(G.phase==='play'||G.phase==='dead'){const chase=W.fl.filter(f=>!f.sit).map(f=>({f,d:b?Math.hypot(f.x-b.x,f.y-b.y):0})).sort((a,c)=>a.d-c.d).slice(0,2);
     for(const{f}of chase)if(b&&G.phase==='play'){const tx=b.x+b.vx*.35,ty=b.y+b.vy*.35,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy);if(d>.05){const s=Math.min(d,3.9*dt);f.x+=dx/d*s;f.y+=dy/d*s;f.rot=Math.atan2(-dx,dy);f.step+=s;f.moving=.15}
       const Z=S.zone;f.x=clamp(f.x,Z.x0,Z.x1);f.y=clamp(f.y,Z.y0,Z.y1)}}
-  if(G.phase==='dead'&&G.pt>1.9&&G.mode==='play')afterBall();
+  if(G.mode==='play'&&G.phase!=='ready'&&!(G.phase==='dead'&&G.pt>1.3)&&G.tape.length<900)G.tape.push(snap());
+  if(G.phase==='dead'&&G.pt>1.9&&G.mode==='play'){if(wantReplay())startReplay();else afterBall()}
   /* camera */
-  if((G.phase==='play'||G.phase==='dead')&&b&&b.hit){cam.tx=clamp(b.x*.85,-14,14);cam.ty=Math.min(b.y*.85,camBase()*.4)}else{cam.tx=0;cam.ty=camBase();cam.tyaw=.16}
+  camAim();
   const k=1-Math.pow(.02,dt);cam.x=lerp(cam.x,cam.tx,k);cam.y=lerp(cam.y,cam.ty,k);cam.yaw=lerp(cam.yaw,cam.tyaw,1-Math.pow(.15,dt));camSet();
   for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<1.2);
   for(const q of G.parts){q.t+=dt;q.vz-=9.8*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z=Math.max(0,q.z+q.vz*dt)}G.parts=G.parts.filter(q=>q.t<q.life);
@@ -457,6 +492,25 @@ function batterFrame(){const bt=G.bat;if(G.swingT>=0&&G.swingT<.5){const t=G.swi
   if(G.phase==='bowl')return G.swingDone?'through':'backlift';return'stance'}
 function fielderFrame(f){if(f.catchT>0)return'catch';if(f.jump>0)return'cheer';if(f.sit)return'idle';if(f.moving>0)return'run'+(Math.floor(f.step*2.3)%4);
   if(G.phase==='runup'||G.phase==='bowl')return'ready';if(G.phase==='dead'&&G.res&&!G.res.out&&G.res.runs>=4)return'sad';return'idle'}
+/* ---------- replays: every frame of a ball is taped, big moments play back slowly from another angle ---------- */
+function snap(){const b=G.b;return{ph:G.phase,pt:G.pt,sw:G.swingT,sd:G.swingDone,aim:G.aim,loft:G.loft,sk:G.stumpsDown,res:G.res,
+  b:b?{x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,hit:b.hit,bo:b.bo,t:b.t,trail:b.trail.map(a=>a.slice())}:null,bw:Object.assign({},G.bw),bat:Object.assign({},G.bat),
+  fl:W.fl.map(f=>[f.x,f.y,f.rot,f.catchT,f.jump,f.moving,f.step]),parts:G.parts.map(q=>Object.assign({},q)),fx:G.fx.map(f=>Object.assign({},f))}}
+function applySnap(s){G.phase=s.ph;G.pt=s.pt;G.swingT=s.sw;G.swingDone=s.sd;G.aim=s.aim;G.loft=s.loft;G.stumpsDown=s.sk;G.res=s.res;G.b=s.b?Object.assign({},s.b):null;
+  G.bw=Object.assign({},s.bw);G.bat=Object.assign({},s.bat);W.fl.forEach((f,i)=>{[f.x,f.y,f.rot,f.catchT,f.jump,f.moving,f.step]=s.fl[i]});G.parts=s.parts.map(q=>Object.assign({},q));G.fx=s.fx.map(f=>Object.assign({},f,{shown:1}))}
+function wantReplay(){const r=G.res;return!G.nets&&r&&(r.out||r.runs>=4)&&G.tape.length>30}
+function startReplay(){const T=G.tape,cur=VIEWS[G.view|0].id,hit=G.b&&G.b.hit;
+  let ki=T.findIndex(s=>s.b&&s.b.hit);if(ki<0)ki=T.findIndex(s=>s.ph==='dead');if(ki<0)ki=T.length-1;
+  let st=T.findIndex(s=>s.ph==='bowl');st=Math.max(0,(st<0?0:st)-10);if(hit)st=Math.max(st,ki-55);
+  const de=T.findIndex(s=>s.ph==='dead'),en=Math.min(T.length-1,(de<0?T.length-1:de)+36,ki+120);
+  const view=!hit?(cur==='close'?1:3):(cur==='tv'?2:1);
+  G.rp={f:st,ki,en,view,fin:snap()};G.mode='replay';document.body.classList.add('replay');setZoom(VIEWS[view].zoom);applySnap(T[st]);camSnap()}
+function stepReplay(dt){const rp=G.rp;if(!rp)return;const spd=Math.abs(rp.f-rp.ki)<24?.28:.8;const pf=rp.f|0;rp.f+=dt*60*spd;
+  if(rp.f>=rp.en)return endReplay();const i=rp.f|0;if(i!==pf)applySnap(G.tape[i]);
+  if(pf<rp.ki&&i>=rp.ki){G.stop=.05;if(G.b&&G.b.hit)SFX.wall();else SFX.stumps()}
+  camAim();const k=1-Math.pow(.02,dt*spd);cam.x=lerp(cam.x,cam.tx,k);cam.y=lerp(cam.y,cam.ty,k);cam.yaw=lerp(cam.yaw,cam.tyaw,k);camSet();
+  for(const q of G.parts){q.t+=dt*spd;q.vz-=9.8*dt*spd;q.x+=q.vx*dt*spd;q.y+=q.vy*dt*spd;q.z=Math.max(0,q.z+q.vz*dt*spd)}}
+function endReplay(){const rp=G.rp;if(!rp)return;applySnap(rp.fin);G.rp=null;G.mode='play';document.body.classList.remove('replay');setZoom(VIEWS[G.view|0].zoom);camSnap();G.tape=[];afterBall()}
 const DUST={lane:['#b8795a','#9a5a3d','#d29b78'],roof:['#c9c5bc','#a7a39a'],paddy:['#c2ab6c','#8a7a4a','#a9bcc6']};
 function puff(x,y,z,n,cols,sp){for(let i=0;i<n;i++){const a=R()*6.28,v=R()*sp;G.parts.push({x,y,z,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:R()*sp*1.2,t:0,life:.4+R()*.4,c:cols[i%cols.length]})}}
 function runsFor(b,m){const B=W.S.bands,d=b.maxD;const r=d<B[0]?0:d<B[1]?1:d<B[2]?2:3;return{runs:r,msg:m}}
@@ -482,7 +536,7 @@ function render(){const S=W.S;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle={lane:
   if(!G.stumpsDown){const pr=proj(0,.8);items.push({k:pr.k,d:()=>drawStack(W.stumps,0,.8,0),sh:()=>shadowStack(W.stumps,0,.8,0)})}
   else for(let i=0;i<3;i++){const x=(i-1)*.45,y=1.2+i*.2;items.push({k:proj(x,y).k,d:()=>drawStack(W.brick,x,y,i*1.1),sh:null})}
   /* batter */
-  {const bt=G.bat||{x:.35,y:.05,rot:Math.PI,running:false},bx=bt.x,by=bt.y,pr=proj(bx,by),fr=W.batter[G.mode==='play'||G.mode==='test'?batterFrame():'stance'];
+  {const bt=G.bat||{x:.35,y:.05,rot:Math.PI,running:false},bx=bt.x,by=bt.y,pr=proj(bx,by),fr=W.batter[G.mode==='play'||G.mode==='test'||G.mode==='replay'?batterFrame():'stance'];
    items.push({k:pr.k,d:()=>{drawOut(fr,bx,by,bt.rot);
       if(bt.running&&G.phase==='play'){drawStack(W.bat,bx+.15,by,bt.rot+.6,0,5);return}
       let a=-.5;if(G.swingT>=0){const t=clamp(G.swingT/.3,0,1);a=lerp(-2.5,2.3,t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2)}else if(G.phase==='bowl'||G.phase==='runup')a=-1.9;
@@ -508,7 +562,7 @@ function render(){const S=W.S;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle={lane:
   for(const f of G.fx){if(f.glass){const p=proj(f.x,f.y);for(let i=0;i<14;i++){const a=i*2.4,r=f.t*30*(.4+(i%5)/5);ctx.fillStyle=i%2?'#cfe6f2':'#8fb6cc';ctx.fillRect(Math.round(p.x+Math.cos(a)*r),Math.round(p.y-f.z*PPM+Math.sin(a)*r*.6+f.t*f.t*40),1,1)}}}
   for(const q of G.parts){const p=proj(q.x,q.y);ctx.globalAlpha=1-q.t/q.life;ctx.fillStyle=q.c;ctx.fillRect(Math.round(p.x),Math.round(p.y-q.z*PPM),2,2)}ctx.globalAlpha=1;
   /* helpers (Easy/Normal): bounce mark + timing rings */
-  if(!G.bowl&&G.help&&D().help&&G.phase==='bowl'&&G.b&&!G.b.hit){const h=G.help,b=G.b;
+  if(G.mode!=='replay'&&!G.bowl&&G.help&&D().help&&G.phase==='bowl'&&G.b&&!G.b.hit){const h=G.help,b=G.b;
     if(b.bo===0){const c=proj(h.bx,h.by);ctx.fillStyle='rgba(255,90,60,.85)';for(let a=0;a<6.28;a+=.5){const p=proj(h.bx+Math.cos(a)*.35,h.by+Math.sin(a)*.35);ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}}
     if(!G.swingDone){const c=proj(.05,-.4),cx=Math.round(c.x),cy=Math.round(c.y)-7,dtI=h.ideal-b.t,good=Math.abs(dtI)<D().win*.55,rO=Math.max(4,4+dtI*34);
       const ring=(r,col)=>{ctx.fillStyle=col;const n=Math.max(12,r*5|0);for(let i=0;i<n;i++){const a=i/n*6.283;ctx.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r*.8),1,1)}};
@@ -521,7 +575,7 @@ function fxText(){for(const f of G.fx)if(f.txt&&f.t<.05&&!f.shown){f.shown=1;ban
 let last=performance.now();
 function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;if(G.stop>0){G.stop-=dt;dt=0}
   G.trauma=Math.max(0,G.trauma-dt*1.6);const sh=G.trauma*G.trauma*7;cv.style.transform=sh>.2?`translate(${(Math.random()*2-1)*sh}px,${(Math.random()*2-1)*sh}px)`:'';
-  if(W&&G.mode!=='menu'){if(G.mode==='play')update(dt);else{cam.yaw=lerp(cam.yaw,0,.05);camSet()}render();fxText()}
+  if(W&&G.mode!=='menu'){if(G.mode==='play')update(dt);else if(G.mode==='replay')stepReplay(dt);else{cam.yaw=lerp(cam.yaw,0,.05);camSet()}render();fxText()}
   else{if(!W){W=buildWorld(STREETS[0]);cam.y=W.S.camY;G.bw={x:-.35,y:W.S.bowlY}}cam.yaw=Math.sin(now/4000)*.35;camSet();render()}
   if(banT&&now>banT){$('banner').style.opacity=0;banT=0}
   requestAnimationFrame(frame)}

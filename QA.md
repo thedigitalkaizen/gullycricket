@@ -24,7 +24,7 @@ Tested at phone size (375 × 812) and on desktop, with simulated players.
 
 1. **Test on a real Android phone.** Touch delay varies by phone. If swings still feel late, add a "timing offset" setting.
 2. ~~Bowler and batter animation~~ Done 15 Dec: run-up, gather, release, follow-through; stance, backlift, swing, running between the bricks, cheering; fielders crouch, run, catch and cheer.
-3. **Slow-motion replay** of wickets, sixes and the window breaking.
+3. ~~Slow-motion replay~~ Done 15 Dec, along with camera views (Batter, TV, Wide, Close) and Super Over mode.
 4. **Running between the bricks.** Show the batter actually running the runs that are scored.
 5. **Sound of the place.** Kids shouting "catch it!", a scooter horn in the lane, crows on the terrace, frogs in the paddy.
 6. **Shot preview by risk.** Colour the aim line red when it points at a wall or the canal.

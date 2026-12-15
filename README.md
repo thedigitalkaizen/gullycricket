@@ -8,7 +8,9 @@ Bat: tap the ground where you want the ball to go, and tap as the ball arrives t
 
 Bowl: tap the pitch where the ball should bounce, pick Slow, Medium or Fast, and press Bowl. The computer bats, aims for the gaps and learns a ball you keep repeating; the fielders move to where it scores. Too wide or over its head is a wide. Keyboard: arrows move the mark, P changes pace, Space bowls.
 
-Modes: Bat, Bowl and Practice nets (no score; it tells you how early or late each swing was). Difficulty: Easy, Normal, Hard. Easy and Normal show a timing ring and a bounce mark.
+Modes: Bat, Bowl, Super Over (6 balls each, 2 wickets, a toss, ties go to another Super Over) and Practice nets (no score; it tells you how early or late each swing was). Difficulty: Easy, Normal, Hard. Easy and Normal show a timing ring and a bounce mark.
+
+Camera views (View button or V): Batter, TV (from behind the bowler), Wide and Close. Wickets, fours and sixes get a slow-motion replay from another angle; tap to skip.
 
 QA notes and next ideas: [QA.md](QA.md)
 
