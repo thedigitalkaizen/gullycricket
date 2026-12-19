@@ -15,3 +15,25 @@ Camera views (View button or V): Broadcast (a 3D TV camera behind the bowler, th
 QA notes and next ideas: [QA.md](QA.md)
 
 The Broadcast view is a perspective camera drawn on a 2D canvas: the ground is a painted texture mapped strip by strip, houses and walls are lit boxes with sun shadows, and players are jointed figures posed in 3D. The original views use sprite stacking: every house, palm and player is a pile of flat slices drawn in code. Player names are made up; kits use colours only, no badges or logos.
+
+## New in this version
+
+The big ground: a full stadium with a green oval, mowing stripes, a rope, boards, stands with a crowd, floodlights and a sightscreen. Over the rope on the full is six, along the ground four.
+
+Formats: Country v Country and the World Cup can be 1, 2 or 5 overs, T20 (20 overs, 10 wickets) or ODI (50 overs, 10 wickets).
+
+World Cup: eight countries in two groups of four. Play your three group games, the top two go to the semi-finals, then the final and the trophy.
+
+Running: after a shot, press RUN for a run and again for another (keyboard R); STAY stops after the current run (T). The fielders throw at the stumps, and if you are short of the crease you are run out.
+
+Keeper and umpire: edges can carry to the keeper for caught behind, the keeper takes balls you miss, and the umpire signals four, six, out and wide.
+
+Bowling: pick Seam, Spin (turns off the pitch), Yorker or Bouncer, and set your field with Attack, Balanced or Defend, or tap a fielder and then tap where they should stand.
+
+Commentary and crowd: a commentary line for every ball, read aloud if you choose Commentary: voice in the pause menu; the crowd rises for fours, sixes and wickets.
+
+Career: runs, best score, average, strike rate, fours and sixes, wickets, best bowling, economy, matches won and World Cups for your named player, on the menu.
+
+Controls: shot buttons, or a joystick to aim with Back foot, Front foot, Special and Defend buttons (automatic when the phone is held sideways; change it under Controls in the pause menu). Graphics: auto drops the resolution on slow phones; high and fast force it.
+
+The timing bar now matches the result: a press in the green is Perfect, left of it Early, right of it Late.
